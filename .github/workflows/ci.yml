@@ -1,0 +1,27 @@
+name: CI
+
+# Controlli sui plugin a ogni PR e su main (BKL-0647). Nessun segreto, e gli
+# script dei plugin non vengono eseguiti: si legge e si controlla la sintassi.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  plugin:
+    # Il nome è quello richiesto dalla protezione di main: se cambia, va cambiato anche lì.
+    name: Controllo del plugin
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Un caso rotto per ogni regola
+        run: python3 -m unittest discover -s .github/scripts
+      - name: Manifest, skill, file citati e script
+        run: python3 .github/scripts/controlla_plugin.py
