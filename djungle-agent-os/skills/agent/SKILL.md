@@ -99,7 +99,28 @@ Stai per aggiornare doc:
 Confermi? [Y/n]
 ```
 
-Su Y → chiama `update_agent({slug, system_prompt})`.
+Su Y → chiama `update_agent({slug, system_prompt})`, poi guarda la risposta:
+può essere una proposta e non una modifica fatta (vedi sotto).
+
+#### Modifica in attesa di conferma (server ≥ 4.133.0, ADR-117 di agent-os-v2)
+
+Le modifiche alle istruzioni di un agente o di un modulo le conferma un owner sul
+portale. `update_agent` con un `system_prompt` nuovo, `restore_agent_version`,
+`update_prompt_module` e `restore_prompt_module` possono rispondere
+`stato: "in_attesa_di_conferma"`. **Niente è ancora cambiato.** Mostra:
+
+```
+Proposta creata per doc: le istruzioni non sono ancora cambiate.
+Un owner la conferma qui, con il suo login: <conferma_url>
+Scade il <scade_at>.
+```
+
+- Non dire «fatto», «aggiornato» o «ripristinato», e non mostrare un numero di versione nuovo.
+- Non richiamare lo strumento per «forzare» la modifica: ritrova la stessa proposta.
+- Non puoi confermare tu, nemmeno col browser dell'utente: decide la persona sul portale.
+- Per sapere com'è andata rileggi l'agente con `get_agent`, quando l'utente dice di aver confermato.
+- Se la chiamata mescola prompt e altri campi, aspetta tutto insieme.
+- Nome, ruolo, descrizioni e stato di un agente, da soli, passano subito: in quel caso la risposta è quella di sempre.
 
 ### `/agent publish <slug>` / `/agent unpublish <slug>`
 
@@ -185,7 +206,9 @@ Verrà creata v4 con il prompt di v2 (la v3 corrente resta nella history).
 Confermi? [Y/n]
 ```
 
-Su Y → tool MCP risponde con `new_version: 4`. Aggiorna l'utente:
+Su Y → se la risposta è `in_attesa_di_conferma`, mostra il link come in
+`/agent update` e fermati lì. Altrimenti il tool risponde con `new_version: 4`.
+Aggiorna l'utente:
 
 ```
 ✓ annie ripristinata.
@@ -229,8 +252,8 @@ state digerite.
 ## Important rules
 
 - **Owner-only writes:** non puoi modificare agenti di altri tenant (RLS lo blocca). Per modificare il tuo, devi essere `owner_tenant_id = current tenant`.
-- **System prompt è grosso:** quando aggiorni, mostra sempre la diff in chars + preview di 200 char dei primi 200 char dopo l'update.
-- **Versioning v4.1.0:** ogni modifica al `system_prompt` crea automaticamente una nuova riga in `agent_versions` (append-only). Le altre modifiche (name, role, descriptions) NON creano una version. Storage attivo + restore UI da v4.1, UI di history visuale rimane TBD v4.2.
+- **System prompt è grosso:** quando aggiorni, mostra sempre la diff in chars + preview di 200 char dei primi 200 char dopo l'update (o del testo proposto, se aspetta la conferma).
+- **Versioning v4.1.0:** ogni modifica applicata al `system_prompt` crea automaticamente una nuova riga in `agent_versions` (append-only). Le altre modifiche (name, role, descriptions) NON creano una version. Storage attivo + restore UI da v4.1, UI di history visuale rimane TBD v4.2.
 - **Marketplace visibility:** `public` = visibile a tutti i tenant via `list_marketplace_agents`. `private` = solo il tenant. Cambio di visibility è reversibile in qualsiasi momento.
 - **Archive vs Delete:** in v3.5.0 c'è solo soft-delete (archive). Hard-delete via SQL admin se serve davvero (audit log conserva).
 
