@@ -1,0 +1,1 @@
+Senza SKILL.md, apposta.
