@@ -11,10 +11,10 @@ description: |
 > workspace. Recupero e formato del marcatore: `skills/_shared/session-threading.md`.
 > Controlla il `tenant_slug` in risposta: se non è quello della sessione, fermati.
 
-Da v4.6.0 le sessioni si chiudono e digeriscono da sole (writeback automatico).
-Con la commit policy di default (`confidence_gated`), i fatti ad **alta**
-confidence vengono applicati subito alla SOTA; quelli a **media** confidence
-finiscono in una coda di review — qui — senza mai interrompere il lavoro.
+> **Solo se l'utente la chiede (ADR-127).** Non proporla e non ricordargliela: i
+> fatti che non entrano da soli nella SOTA vanno nella memoria dell'agente,
+> segnati «non confermato», e nessuno deve rivederli. Qui restano l'arretrato e i
+> workspace `always_confirm`.
 
 ## Comportamento
 
@@ -52,10 +52,7 @@ Per "accetta tutti" → cicla `resolve_review_item(accept)` su ogni `item_id` pe
 
 ## Quando usarla
 
-- Periodicamente, quando vuoi (la coda non scade né blocca).
-- Il dashboard `agents.djungle.io/dashboard` mostra un widget "Memoria in coda"
-  con il conteggio, come promemoria.
-- Se la coda cresce troppo, il Librarian può segnalarlo come alert.
+- Solo quando l'utente la apre. La coda non blocca niente.
 
 ## Cosa NON fa
 

@@ -67,7 +67,7 @@ Terzo step del cycle Agent OS: **INVOKE > CHAT > WRITEBACK > EVOLVE**.
 > fact con Haiku 4.5 → popola il buffer → poi `scribe_review` lo legge. La
 > cattura è garantita, non più sperata.
 
-## Dove finiscono i fatti (commit policy `confidence_gated`, server v4.43.0+)
+## Dove finiscono i fatti (commit policy `confidence_gated`, server v4.148.0+, ADR-127)
 
 Vale per `close_and_digest` e `digest_turn`, cioè per il writeback che applica
 la policy del tenant senza review interattiva:
@@ -75,19 +75,22 @@ la policy del tenant senza review interattiva:
 | Fatto | Sessione con iniziativa | Sessione senza iniziativa |
 |---|---|---|
 | HIGH sulla stessa iniziativa della sessione | SOTA, in automatico | — |
-| HIGH su un'iniziativa esistente | review (fuori scope) | **memoria dell'agente + review** |
-| HIGH senza iniziativa | review | **memoria dell'agente** |
-| HIGH su slug inesistente o ambiguo | review | review |
-| MEDIUM | review | review |
+| HIGH su un'altra iniziativa, senza iniziativa, su slug inesistente o ambiguo | memoria, non confermato | memoria, non confermato |
+| MEDIUM | memoria, non confermato | memoria, non confermato |
 | LOW | scartato | scartato |
 
-La memoria dell'agente è **una** riga `memory_logs` per digest (tipo
-`observation`, tag `digest`), con le iniziative nominate in
-`touched_initiatives`: compare nella pagina dell'agente al prossimo invoke e in
-quella delle iniziative citate. È ciò che dà continuità agli agenti trasversali
-(Focus, Bookey), che non hanno un'iniziativa. La risposta la conta in
-`memorized_to_agent`: riportalo all'utente accanto ad `auto_committed` e
-`queued_for_review`.
+«Memoria, non confermato» è una riga `memory_logs` dell'agente (tag `digest` e
+`non-confermato`), con le iniziative nominate, la citazione e il motivo: compare
+nella pagina dell'agente al prossimo invoke, segnata. I fatti di una sessione
+personale vanno solo nella memoria privata della persona. La risposta li conta in
+`memorized_to_agent`: riportalo all'utente accanto ad `auto_committed`.
+
+**Niente code per l'utente.** Non invitarlo a `/review-queue` e non chiedergli di
+rivedere fatti. Se `queued_for_review` è > 0 (workspace `always_confirm`, o
+server con la funzione spenta) riporta il numero e basta. Chiedi solo se una
+memoria non confermata contraddice una decisione vigente e da lì dipende
+un'azione imminente, costosa o difficile da annullare: una domanda, subito, nella
+conversazione. Fra una memoria non confermata e la SOTA vale la SOTA.
 
 `always_confirm` manda tutto nel buffer pending; `auto_all` salta il gate di
 confidence ma non quello di scope.
@@ -406,11 +409,11 @@ Un buffer che nessuno conferma **non scade più in silenzio**. Lo sweep delle se
 
 Il server applica la **stessa commit policy** di `close_and_digest`:
 - HIGH in scope → SOTA;
-- il resto → coda di review (`/review-queue`, `/librarian-triage`).
+- il resto → memoria dell'agente, segnato «non confermato».
 
-Partono **declassati**, cioè tutto in review e niente in SOTA:
+Partono **declassati**, cioè tutto in memoria e niente in SOTA:
 - i buffer oltre le 24 ore;
-- i tenant con `always_confirm`;
+- i tenant con `always_confirm` (questi restano in coda di review);
 - le sessioni meet e i client essential.
 
 Oltre i 30 giorni il buffer si chiude `expired` senza essere riversato.
@@ -422,7 +425,7 @@ conferma (`scribe_commit` con `workspace_confermato` e `domanda_id`, o un nuovo 
 scadenza del buffer (24 ore dall'ultimo aggiornamento) decade senza scrivere.
 
 Due conseguenze per questa skill:
-- Se l'utente torna al dialog dopo la soglia, `scribe_review` può ritornare `buffer_id: null` e `scribe_commit` `applied: 0` senza errori: il buffer è già stato finalizzato. Non dire «niente da salvare». Di' che i fatti sono già stati smistati dal server e che quelli non scritti in SOTA sono in `/review-queue`.
+- Se l'utente torna al dialog dopo la soglia, `scribe_review` può ritornare `buffer_id: null` e `scribe_commit` `applied: 0` senza errori: il buffer è già stato finalizzato. Non dire «niente da salvare». Di' che i fatti sono già stati smistati dal server e che quelli non scritti in SOTA sono nella memoria dell'agente, non confermati.
 - `expires_at` non è più una scadenza per i fatti. Se `scribe_review` ritorna `expires_at < now()` su un buffer ancora `pending`, procedi con lo Step 5 come sempre: non ignorarlo.
 
 ## Edge case — Multi-session nella stessa chat

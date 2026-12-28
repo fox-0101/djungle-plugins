@@ -140,15 +140,14 @@ close_and_digest({
 
 - Costruisci `transcript` dai turni della sessione precedente in questa chat.
 - Il server digerisce + applica la commit policy del tenant:
-  HIGH in-scope → SOTA in automatico, MEDIUM e fuori scope → review_queue (li
-  vedi con `/review-queue`), LOW → scartato. Se la sessione non aveva
-  un'iniziativa, i HIGH vanno **anche** nella memoria dell'agente (una riga per
-  digest) — la tabella completa è in `/writeback`, «Dove finiscono i fatti».
+  HIGH in-scope → SOTA in automatico, MEDIUM e fuori scope → memoria
+  dell'agente, segnati «non confermato» (ADR-127), LOW → scartato. La tabella
+  completa è in `/writeback`, «Dove finiscono i fatti».
   Non blocca: non serve conferma utente per i HIGH.
 - Risposta: `{ facts_extracted, auto_committed, queued_for_review, memorized_to_agent?, commit_policy, unscoped_session? }`.
   Mostra una riga sintetica: "💾 Sessione con <Agente precedente> salvata —
-  N fatti, M auto-applicati, K in coda review" — più ", J in memoria" se
-  `memorized_to_agent` c'è.
+  N fatti, M auto-applicati" — più ", J in memoria" se `memorized_to_agent` c'è.
+  Non proporre mai all'utente di rivedere fatti in coda.
 - **Idempotente**: se la sessione era già stata chiusa (es. con `/wb`), è un no-op.
 - Se la risposta ha `digest_skipped_reason: "extract_failed"` (server ≥ 4.83.0),
   la sessione è chiusa ma i fatti non sono stati estratti: invece della riga coi
@@ -323,7 +322,7 @@ Vuoi processarli ora prima di partire? [Y / n / dopo]
 
 - **Y** → chiama `scribe_review({buffer_id})` per ognuno → mostra preview → conferma → `scribe_commit` (stesso flusso che la skill `/wb` userebbe — riusa quel pattern)
 - **n** → chiama `scribe_reject({buffer_id, reason: "user_dismissed_at_invoke"})` per ognuno
-- **dopo** → non fare nulla e lasciali pending. Al prossimo sweep li finalizza il server con la commit policy del tenant: HIGH in scope in SOTA, il resto in `/review-queue`. Dopo le 24 ore vanno tutti in review.
+- **dopo** → non fare nulla e lasciali pending. Al prossimo sweep li finalizza il server con la commit policy del tenant: HIGH in scope in SOTA, il resto nella memoria dell'agente, non confermato. Dopo le 24 ore vanno tutti in memoria.
 
 Solo se non c'è dialog_required ed è una nuova sessione: skip questo step se `dialog_required=true` (devi prima risolvere quello) o se l'utente sta riprendendo la stessa session (improbabile, ma defensive).
 
