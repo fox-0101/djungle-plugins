@@ -93,11 +93,11 @@ Annotazioni inline:
 
 #### Se il buffer è fermo da tempo (server v4.52.0+, BKL-0080)
 
-Un buffer pending che nessuno conferma lo finalizza lo sweep delle sessioni ferme, dopo la soglia di idle del tenant. Si applica la commit policy: HIGH in scope → SOTA, il resto → `/review-queue`. Oltre le 24 ore va tutto in review. Se `expires_at < now()` e il buffer è ancora pending, dillo così:
+Un buffer pending che nessuno conferma lo finalizza lo sweep delle sessioni ferme, dopo la soglia di idle del tenant. Si applica la commit policy: HIGH in scope → SOTA, il resto → memoria dell'agente, segnato «non confermato». Oltre le 24 ore va tutto in memoria. Se `expires_at < now()` e il buffer è ancora pending, dillo così:
 
 ```
 Scribe buffer — fermo da Xh, non ancora finalizzato.
-Al prossimo sweep i fatti vanno in coda di review (oltre 24h non si scrive in SOTA).
+Al prossimo sweep i fatti vanno in memoria, non confermati (oltre 24h non si scrive in SOTA).
 Per deciderli adesso: /wb.
 ```
 

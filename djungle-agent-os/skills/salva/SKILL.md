@@ -94,7 +94,7 @@ tocca il popup.
    dillo in una riga.
 
 4. **Esito, una riga**, con i numeri della risposta:
-   `Salvato: <auto_committed> in <initiatives_touched>, <queued_for_review> da rivedere`,
+   `Salvato: <auto_committed> in <initiatives_touched>`,
    più `<memorized_to_agent> nella memoria di <agente>` se > 0.
    Con documenti confermati aggiungi `· documenti: DOC-0003 «<titolo>»`, e
    `(senza iniziativa)` se `initiative_slug` è null: il documento è tenuto ma
